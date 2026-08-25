@@ -28,6 +28,9 @@ html {
 /*=============== Global Styles ===============*/
 
 body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   letter-spacing: 3px;
   background-color: var(--background);
   color: var(--font);
@@ -68,16 +71,18 @@ i:hover {
 }
 
 footer {
+  margin-top: auto;
   font-size: 1.1rem;
-  color:var(--background);
+  color: var(--background);
   background-color: var(--btnHvr);
   opacity: 78%;
+  width: 100%;
 }
 /*=============== End of Global Styles ===============*/
 
 /*=============== Common Styles ===============*/
 #qtn, strong, em {
-  font-size: 2rem;
+  font-size: clamp(1.3rem, 3.5vw, 2rem);
 }
 
 input, strong {
@@ -94,21 +99,24 @@ i, i:hover {
   padding: 2rem;
 }
 
-#correctAns, #wrongAns {
+.answer, #correctAns, #wrongAns {
   background-color: var(--background);
-  font-size: 1.4rem;
+  font-size: clamp(1.1rem, 2.5vw, 1.4rem);
   cursor: pointer;
   color: var(--score);
   border: none;
   font-variant: small-caps;
-  transition: transform 1s ease-in-out, color 1.6s ease-in-out;
+  transition: transform .6s ease-in-out, color 1s ease-in-out;
+  max-width: 90vw;
+  word-wrap: break-word;
 }
 
-#correctAns:hover, #wrongAns:hover {
+.answer:hover, .answer:focus, #correctAns:hover, #wrongAns:hover {
   background-color: var(--background);
-  transform: scale(1.2);
+  transform: scale(1.15);
   color: var(--answerHover);
-  transition: transform .6s ease-in-out, color 1s ease-in-out;
+  transition: transform .4s ease-in-out, color .6s ease-in-out;
+  outline: none;
 }
 
 #submitBtn, #begin, #restart, #nextBtn, #addQnA, #jumpInBtn, .Btn {
@@ -178,7 +186,12 @@ i, i:hover {
 }
 
 #qtnCntr {
-color: var(--score);
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+  color: var(--score);
+}
+
+#scoreLabel, #score {
+  font-size: clamp(2rem, 6vw, 4.5rem);
 }
 
 #scoreLabel {
@@ -191,7 +204,7 @@ color: var(--score);
 
 .message {
   color: var(--incorrect);
-  font-size: 1.4rem;
+  font-size: clamp(1.05rem, 2.5vw, 1.4rem);
   padding: .8rem;
   border-radius: 10px;
 }
@@ -209,28 +222,28 @@ color: var(--score);
 }
 
 #qtn {
-color: var(--correct);
+  color: var(--correct);
 }
 
 #farewell {
-  font-size: 3.2rem;
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
   font-weight: bolder;
   font-style: oblique;
   cursor: none;
 }
 
 .finalScore {
-  font-size: 3rem;
+  font-size: clamp(1.6rem, 4.5vw, 3rem);
   color: var(--farewell);
   cursor: none;
 }
 
 p {
   font-style: oblique;
-  line-height: 2.4rem;
-  margin-top: 4rem;
+  line-height: clamp(1.8rem, 4vw, 2.4rem);
+  margin-top: clamp(1.5rem, 4vw, 4rem);
   color: var(--font);
-  font-size: 1.6rem;
+  font-size: clamp(1.1rem, 2.8vw, 1.6rem);
 }
 
 .hide {
@@ -395,3 +408,34 @@ p {
   }
 }
 /*=============== End of Styles and Animations for Title and Grid at the Beginning ===============*/
+
+/*=============== Responsive Media Queries for Mobile & Tablet ===============*/
+@media (max-width: 768px) {
+  body {
+    letter-spacing: 1.5px;
+  }
+
+  .docs-demo-html {
+    max-width: 100%;
+    transform: scale(0.9);
+  }
+
+  .m-4 {
+    margin: 0.6rem 0.2rem !important;
+  }
+
+  #submitBtn, #begin, #restart, #nextBtn, #addQnA, #jumpInBtn, .Btn {
+    font-size: 1.15rem;
+    padding: .5rem 1.4rem;
+    margin-top: 1.2rem;
+  }
+
+  footer {
+    font-size: 0.95rem;
+    padding: 0.75rem 0.25rem;
+  }
+
+  .answer {
+    margin: 0.5rem 0 !important;
+  }
+}

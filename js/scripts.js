@@ -154,19 +154,11 @@ function displayAns(randomQtn) {
 
   setTimeout(() => { // timer
     shuffled.forEach((answer) => { // forEach takes every question individually.
-      if (answer === correctAns) { // if the answer is the correct answer to the current question executes the following code.
-        const li = document.createElement('button'); // creates li to add answer to.
-        li.setAttribute('id', 'correctAns'); // add id for later use with event listener.
-        li.className = 'm-4 answer'; // bootstrap and css classes for styling.
-        li.innerHTML = `~ ${answer} ~`; // adds answer text to li.
-        answerDisplay.appendChild(li); // adds li to proper container to display answer on screen.
-      } else { // for the other answers it executes the following code.
-        const li = document.createElement('button'); // creates li to add each answer to.
-        li.setAttribute('id', 'wrongAns'); // add id for later use with event listener.
-        li.className = 'm-4 answer'; // bootstrap and css classes for styling, and wrongAns class for identification when comparing user's choice through event listener.
-        li.innerHTML = `~ ${answer} ~`; // adds answer text to li.
-        answerDisplay.appendChild(li); // adds li to proper container to display answer on screen.
-      }
+      const li = document.createElement('button'); // creates button to add each answer to.
+      li.className = 'm-4 answer'; // bootstrap and css classes for styling.
+      li.setAttribute('data-correct', answer === correctAns ? 'true' : 'false'); // data-correct attribute for verification.
+      li.innerHTML = `~ ${answer} ~`; // adds answer text to button.
+      answerDisplay.appendChild(li); // adds button to proper container to display answer on screen.
     });
 
     document.querySelectorAll('.answer').forEach(btn => { // Event Listener to check if answer was right or wrong.
@@ -181,9 +173,10 @@ function displayAns(randomQtn) {
 
 /* function executes after the user answers and checks if the question was
     answered correctly, then it executes the appropriate block of code. */
-function rightWrongAns(event,correctAns) {
+function rightWrongAns(event, correctAns) {
+  const isCorrect = event.currentTarget.getAttribute('data-correct') === 'true';
 
-  if (event.target.id === 'correctAns') {
+  if (isCorrect) {
     const li = document.querySelectorAll('.answer'); // targets all answers on screen.
     li.forEach(item => item.remove()); // removes them from screen.
 
@@ -199,9 +192,7 @@ function rightWrongAns(event,correctAns) {
     tally++; // score is incremented by one.
     score.innerHTML = `${tally} out of 10`; // updates score on screen.
     return;
-  }
-
-  if (event.target.id === 'wrongAns') {
+  } else {
     const li = document.querySelectorAll('.answer'); // targets all answers on screen.
     li.forEach(item => item.remove()); // removes them from screen.
     const qtn = id('qtn'); // targets question.
@@ -209,7 +200,7 @@ function rightWrongAns(event,correctAns) {
     const wrong = document.createElement('h2'); // creates element for message.
     wrong.setAttribute('id', 'title'); // adds id for manipulation later.
     wrong.className = 'display-2 text-center wrong'; // bootstrap and css classes for styling.
-    wrong.innerHTML = `~ IncorrecT ~ <br/> <hr/> <h5 class=''>Answer: ${correctAns}</h5>`; // message to user.
+    wrong.innerHTML = `~ IncorrecT ~ <br/> <hr/> <h5 style='color: hsl(195, 53%, 79%);'> Answer: <code style='color: hsl(195, 53%, 79%);'>${correctAns.toLowerCase()}</code></h5>`; // message to user.
     answerDisplay.appendChild(wrong); // updates score on screen.
     return;
   }
@@ -292,7 +283,6 @@ function addNewQtn(event) {
     `${id('posibleAnsThree').value.trim()}`, `${id('posibleAnsFour').value.trim()}`], `${id('correctAnswer').value.trim()}`);
 
 
-  questions.push(newQ); // Add question to our array.
   questions.push(newQ); //Adds question to array for local storage.
   localStorage.setItem('questions', JSON.stringify(questions)); // Puts data in local storage.
 
@@ -301,7 +291,7 @@ function addNewQtn(event) {
   const ans2 = id('posibleAnsTwo').value = ''; // Clears input field.
   const ans3 = id('posibleAnsThree').value = ''; // Clears input field.
   const ans4 = id('posibleAnsFour').value = ''; // Clears input field.
-  const rightAns = id('posibleAnsFour').value = '' // Clears input field.
+  const rightAns = id('correctAnswer').value = ''; // Clears input field.
   return;
 }
 
@@ -312,7 +302,6 @@ function modalAddNewQtn(event) {
     `${id('ansFour').value.trim()}`], `${id('correctAns').value.trim()}`);
 
 
-  questions.push(newQ); // Add question to our array.
   questions.push(newQ); //Adds question to array for local storage.
   localStorage.setItem('questions', JSON.stringify(questions)); // Puts data in local storage.
 
@@ -381,13 +370,19 @@ window.onload = () => {
 		words: { wrap: 'clip' },
 	});
 
+	// Scale intro font sizes dynamically based on viewport width
+	const isMobile = window.innerWidth < 576;
+	const isTablet = window.innerWidth >= 576 && window.innerWidth < 992;
+	const titleSize = isMobile ? '2.2rem' : isTablet ? '3.5rem' : '5.5rem';
+	const subtitleSize = isMobile ? '1.25rem' : isTablet ? '1.8rem' : '3rem';
+
 	anime.animate(words, {
 		y: [{ to: ['100%', '0%'] }, { to: '-100%', delay: 2600, ease: 'in(3)' }],
 		duration: 750,
 		ease: 'out(3)',
 		delay: anime.stagger(400),
 		loop: false,
-		fontSize: '6rem',
+		fontSize: titleSize,
   } );
 
   setTimeout(() => {
@@ -408,7 +403,7 @@ window.onload = () => {
 			ease: 'out(3)',
 			delay: anime.stagger(120),
 			loop: false,
-      fontSize: '4rem',
+      fontSize: subtitleSize,
       color: 'darkred'
 		});
 	}, 5000); // timer interval in milliseconds.

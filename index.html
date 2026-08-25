@@ -25,7 +25,7 @@
       <section class="d-flex flex-column justify-content-center align-items-center text-center">
         <p>
           ~ Random <em>Questions</em> will appear with several multiple choice options ~ <br>
-          ~ Click on the <em>Answer</em> of your <em>Choice(s)</em> ~ <br>
+          ~ Click on the <em>Answer</em> of your <em>Choice</em> ~ <br>
           ~ <em>Notice</em> will appear advising you if you answered <em>Correctly</em> or <strong>Incorrectly</strong>
           ~
           <br>
@@ -38,7 +38,6 @@
             <input id="name" name="name" type="text" class="form-control text-center" placeholder="Enter Name Here.."
               required>
             <label for="name" class="text-dark text-center"> Enter Name Here.. </label>
-          </div>
           </div>
           <button id="begin" class="btn btn-primary mb-4" type="submit" onclick="addUser()"> Let's Play! </button>
         </section>
@@ -248,21 +247,25 @@
     </div>
     <!-- End of Modal Code -->
 
-    <footer id="footer" class="bottom hide mt-5 py-1">
+    <footer id="footer" class="hide mt-auto py-2">
       <div class="d-flex flex-column align-items-center my-2">
-        <aside class="col-6 text-center">
-          <i class="fab fa-fw" aria-hidden="true" title="Copy to use facebook"><a
-              href="www.facebook.com/thelastmile"></a></i> <!-- Facebook Icon -->
-          <i class="fab fa-fw" aria-hidden="true" title="Copy to use twitter"><a href="www.twitter.com/TLM"></a>
-            </i><!-- Twitter Icon -->
-          <i class="fab fa-fw" aria-hidden="true" title="Copy to use instagram"><a
-              href="www.instagram.com/thelastmileorg"></a> </i> <!-- Instagram Icon -->
-          <i class="fab fa-fw" aria-hidden="true" title="Copy to use linkedin"><a
-              href="www.linkedin/company/the-last-mile"></a> </i> <!-- Linkedin Icon -->
+        <aside class="col-12 text-center d-flex justify-content-center gap-3 my-1">
+          <a href="https://www.facebook.com/thelastmile" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+            <i class="fab fa-facebook-f fa-lg" aria-hidden="true"></i>
+          </a>
+          <a href="https://www.twitter.com/TLM" target="_blank" rel="noopener noreferrer" aria-label="Twitter">
+            <i class="fab fa-twitter fa-lg" aria-hidden="true"></i>
+          </a>
+          <a href="https://www.instagram.com/thelastmileorg" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+            <i class="fab fa-instagram fa-lg" aria-hidden="true"></i>
+          </a>
+          <a href="https://www.linkedin.com/company/the-last-mile" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+            <i class="fab fa-linkedin-in fa-lg" aria-hidden="true"></i>
+          </a>
         </aside>
-        <span class=" ">Stay Connected!</span>
-        <aside class="col-6 text-center">
-          <span class=""> &copy; Designed and Developed by Jorge Alberto Bucio</span>
+        <span>Stay Connected!</span>
+        <aside class="col-12 text-center mt-1">
+          <span>&copy; Designed and Developed by Jorge Alberto Bucio</span>
         </aside>
       </div>
     </footer>
