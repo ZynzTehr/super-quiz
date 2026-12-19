@@ -1,415 +1,936 @@
-/* Welcome to My Page!! I'm particularly proud of this project because of the
-way it all came together and all the milestones for features I was able to achieve
-like the local storage storing questions to use in subsequent playthroughs.  */
+(($, anime, bootstrap, data) => {
+  'use strict';
 
-const id = (id) => document.getElementById(id);
+  /* =========================================================
+     CONFIG
+  ========================================================= */
+  const CONFIG = Object.freeze({
+    QUIZ_LENGTH: 10,
+    GOAL_PERCENT: 80,
+    GRID_ROWS: 4,
+    GRID_COLS: 11,
+    WEEK_MS: 7 * 24 * 60 * 60 * 1000,
+    DEFAULT_USER: 'Player',
+    INTRO_SECOND_TITLE_MS: 5000,
+    INTRO_BUTTON_REVEAL_MS: 14000,
+    HOME_NOTICE_DURATION_MS: 3500,
+    SESSION_USER_KEY: 'superQuiz_userName',
+  });
 
-let user;
-let tempStorage = []; // Temporary storage to create a cache of questions to avoid repetition.
-let questions = [...codingQ]; // Array to store questions, initializing with coding questions directly.
-const jumpInContainer = id( 'jumpIn' ); // Variable to manipulate the instructions text and buttons at the beginning.
-const beginQuizContainer = id('beginQuiz'); // Variable to manipulate the instructions text and buttons at the beginning.
-const nextBtn = id('nextBtn'); // variable for the next button.
-const restartBtn = id('restart'); // variable for the restart button.
-const qtnDisplay = id('qtnScreen'); // variable for the question text to be displayed in.
-const answerDisplay = id('answers'); // variable for the answers' text to be displayed in.
-const qtnCntr = id('qtnCntr'); // variable to display on screen and keep track of questions out of 10 count.
-const score = id('score'); // variable to display user score on screen, also out of 10 count.
-let tally = 0; // Initial number for score to be displayed. Its set up this in order to reset in the future back to 0 value for any subsequent playthroughs.
-score.innerHTML = `${tally}`; // User score increments on screen as questions get answered correctly.
-let counter = 0; // Variable to keep track of questions to only do 10 at a time.
-qtnCntr.innerHTML = `Question ${counter + 1} out of 10`; // variable to display counter on screen.
+  /* =========================================================
+     UTILITIES
+  ========================================================= */
+  const Utils = {
+    shuffle(items) {
+      const arr = items.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        let rand;
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          rand = window.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+        } else {
+          rand = Math.random();
+        }
+        const j = Math.floor(rand * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    },
 
-function addUser(event) {
-  if (id('name').value === '') {
-    return;
-  } else {
-     user = {
-      name: id('name').value.toUpperCase(),
-      score: []
+    getTimeLimit(questionIndex) {
+      if (questionIndex < 3) return 20;
+      if (questionIndex < 6) return 15;
+      return 10;
+    },
+
+    // Converts legacy <br> tags in built-in prompts into newlines for safe .text() rendering
+    normalizeText(value) {
+      return String(value ?? '').replace(/<br\s*\/?>/gi, '\n').trim();
+    },
+
+    filterWeekly(history) {
+      const cutoff = Date.now() - CONFIG.WEEK_MS;
+      return history.filter((entry) => entry.date >= cutoff);
+    },
+
+    toPercent(score, total) {
+      if (!total) return 0;
+      return Math.round((score / total) * 100);
+    },
+
+    computeTrend(history) {
+      if (history.length < 2) {
+        return '➖ First attempt';
+      }
+      const first = this.toPercent(history[0].score, history[0].total);
+      const last = this.toPercent(history[history.length - 1].score, history[history.length - 1].total);
+
+      if (last > first) return '📈 Improving';
+      if (last < first) return '📉 Declining';
+      return '➖ Stable';
+    },
+
+    getScoreComparison(history) {
+      const last = history[history.length - 1];
+      const prev = history.length > 1 ? history[history.length - 2] : null;
+      const percent = this.toPercent(last.score, last.total);
+
+      if (!prev) {
+        return { status: 'first', percent, prevPercent: null, alertClass: 'alert-info' };
+      }
+
+      const prevPercent = this.toPercent(prev.score, prev.total);
+      if (percent > prevPercent) {
+        return { status: 'improved', percent, prevPercent, alertClass: 'alert-success' };
+      }
+      if (percent < prevPercent) {
+        return { status: 'dropped', percent, prevPercent, alertClass: 'alert-danger' };
+      }
+      return { status: 'same', percent, prevPercent, alertClass: 'alert-warning' };
+    },
+  };
+
+  /* =========================================================
+     STORAGE SERVICE
+  ========================================================= */
+  const Storage = {
+    readJson(store, key, fallback) {
+      try {
+        const raw = store.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    },
+
+    writeJson(store, key, value) {
+      try {
+        store.setItem(key, JSON.stringify(value));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    userQuestionsKey(subjectId) {
+      return `userQuestions_${subjectId}`;
+    },
+
+    scoreKey(subjectId, userName) {
+      return `scores_${subjectId}_${userName}`;
+    },
+
+    getUserQuestions(subjectId) {
+      const stored = this.readJson(localStorage, this.userQuestionsKey(subjectId), []);
+      if (!Array.isArray(stored)) return [];
+
+      return stored.filter(
+        (item) =>
+          item &&
+          typeof item.question === 'string' &&
+          Array.isArray(item.answers) &&
+          item.answers.length > 0 &&
+          typeof item.correctAnswer === 'string' &&
+          item.answers.includes(item.correctAnswer)
+      );
+    },
+
+    saveUserQuestion(subjectId, questionObj) {
+      const stored = this.getUserQuestions(subjectId);
+      stored.push(questionObj);
+      return this.writeJson(localStorage, this.userQuestionsKey(subjectId), stored);
+    },
+
+    getScoreHistory(subjectId, userName) {
+      const stored = this.readJson(localStorage, this.scoreKey(subjectId, userName), []);
+      if (!Array.isArray(stored)) return [];
+      return stored.filter(
+        (item) => item && typeof item.score === 'number' && typeof item.total === 'number' && item.total > 0
+      );
+    },
+
+    recordScore(subjectId, userName, score, total) {
+      const history = this.getScoreHistory(subjectId, userName);
+      history.push({ score, total, date: Date.now() });
+      this.writeJson(localStorage, this.scoreKey(subjectId, userName), history);
+      return history;
+    },
+
+    getSavedUserName() {
+      try {
+        return sessionStorage.getItem(CONFIG.SESSION_USER_KEY) || '';
+      } catch {
+        return '';
+      }
+    },
+
+    saveUserName(name) {
+      try {
+        if (name) {
+          sessionStorage.setItem(CONFIG.SESSION_USER_KEY, name);
+        } else {
+          sessionStorage.removeItem(CONFIG.SESSION_USER_KEY);
+        }
+      } catch {
+        // Ignore storage errors in restricted browsing modes
+      }
+    },
+  };
+
+  /* =========================================================
+     QUIZ ENGINE (PURE STATE & RULES)
+  ========================================================= */
+  const QuizEngine = (() => {
+    const state = {
+      activeSubject: null,
+      userName: CONFIG.DEFAULT_USER,
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      answered: false,
     };
-  newUser = sessionStorage.setItem('user', JSON.stringify(user));
-  }
-  id('name').value = '';
-  return user;
-}
 
+    return {
+      start(subjectId, userName) {
+        const baseQuestions = data ? data.getQuestions(subjectId) : [];
+        const userQuestions = Storage.getUserQuestions(subjectId);
+        const combined = Utils.shuffle([...baseQuestions, ...userQuestions]);
 
+        if (!combined.length) return false;
 
+        state.activeSubject = subjectId;
+        state.userName = userName || CONFIG.DEFAULT_USER;
+        state.questions = combined.slice(0, CONFIG.QUIZ_LENGTH);
+        state.currentIndex = 0;
+        state.score = 0;
+        state.answered = false;
+        return true;
+      },
 
+      getState() {
+        return {
+          activeSubject: state.activeSubject,
+          userName: state.userName,
+          currentIndex: state.currentIndex,
+          total: state.questions.length,
+          score: state.score,
+          answered: state.answered,
+        };
+      },
 
-function eventListeners() {
-  id('begin').addEventListener('click', (e) => {
-    id('footer').classList.add('hide');
-    beginQuiz.classList.add('hide'); // removes instructions and add question text as well as buttons from screen.
-    restartBtn.classList.add('hide'); // ensures restart button doesn't appear on screen until time is right.
-    nextBtn.classList.add('hide'); // ensures nextBtn button doesn't appear on screen until time is right.
-    $('#quiz').slideDown('slow'); // uses jQuery to animate quiz to slide down on screen and display score, question and answers.
-    getQuestions();
-    randomizedQtn(questions); // calls function to start process to get question and answers to show the user.
-  });
+      currentQuestion() {
+        return state.questions[state.currentIndex] || null;
+      },
 
-  id('nextBtn').addEventListener('click', () => {
-    if (counter < 10) { // if question counter is below or equal to 10, the next block of code will run.
-      restartBtn.classList.add('hide'); // ensures restart button doesn't appear on screen until time is right.
-      nextBtn.classList.add('hide'); // removes next button so that only question and answers are on screen until user makes a selection.
-      const title = id('title'); // target message displayed to user, whether it was wrong or right.
-      title.remove(); // removes it from screen.
-      randomizedQtn(questions); // calls function to request the next question.
-    } else { // if the counter is at 10 already, the following code executes.
-      endGame(); // calls function for ending message and animations.
-      // nextBtn.setAttribute();
-      nextBtn.classList.add('hide'); // removes next button from screen.
-      setTimeout(() => { // timer.
-        $('#restart').slideDown('slow'); // animation slides down restart button after end game animations finalize.
-      }, 7200);
+      isLastQuestion() {
+        return state.currentIndex >= state.questions.length - 1;
+      },
+
+      submitAnswer(selectedAnswer) {
+        if (state.answered) return null;
+
+        const q = this.currentQuestion();
+        if (!q) return null;
+
+        state.answered = true;
+        const isCorrect = selectedAnswer === q.correctAnswer;
+        if (isCorrect) {
+          state.score += 1;
+        }
+
+        return {
+          isCorrect,
+          correctAnswer: q.correctAnswer,
+          score: state.score,
+          isLast: this.isLastQuestion(),
+        };
+      },
+
+      handleTimeout() {
+        if (state.answered) return null;
+
+        const q = this.currentQuestion();
+        if (!q) return null;
+
+        state.answered = true;
+        return {
+          correctAnswer: q.correctAnswer,
+          isLast: this.isLastQuestion(),
+        };
+      },
+
+      advance() {
+        state.currentIndex += 1;
+        state.answered = false;
+        return state.currentIndex < state.questions.length;
+      },
+
+      reset() {
+        state.activeSubject = null;
+        state.questions = [];
+        state.currentIndex = 0;
+        state.score = 0;
+        state.answered = false;
+      },
+    };
+  })();
+
+  /* =========================================================
+     COUNTDOWN TIMER CONTROLLER
+  ========================================================= */
+  const Timer = (() => {
+    let intervalId = null;
+    let timeLeft = 0;
+
+    return {
+      start(seconds, onTick, onExpire) {
+        this.stop();
+        timeLeft = seconds;
+        onTick(timeLeft);
+
+        intervalId = window.setInterval(() => {
+          timeLeft -= 1;
+          onTick(Math.max(timeLeft, 0));
+
+          if (timeLeft <= 0) {
+            this.stop();
+            onExpire();
+          }
+        }, 1000);
+      },
+
+      stop() {
+        if (intervalId !== null) {
+          window.clearInterval(intervalId);
+          intervalId = null;
+        }
+      },
+    };
+  })();
+
+  /* =========================================================
+     INTRO ANIMATION CONTROLLER (JQUERY + ANIME.JS V4)
+  ========================================================= */
+  const IntroController = (() => {
+    let active = false;
+    let timers = [];
+    let animations = [];
+
+    function trackTimeout(fn, delayMs) {
+      const handle = window.setTimeout(() => {
+        if (!active) return;
+        fn();
+      }, delayMs);
+      timers.push(handle);
     }
-  });
 
-  id('restart').addEventListener('click', () => { // if user clicks on restart button, next block of code executes.
-    id('footer').classList.remove('hide');
-    beginQuiz.classList.remove('hide'); // instructions, add question text and buttons all come back.
-    quiz.classList.add('hide'); // removes quiz from screen.
-    counter = 0; // resets counter back to default.
-    tally = 0; // resets score back to default.
-    qtnCntr.innerHTML = `Question 1 out of 10`; // resets question counter to default.
-    score.innerHTML = 0; // resets score to default.
-    $('#quiz').slideUp(0); // ensures the quiz won't come back until we need it to.
-    $('#restart').slideUp(0); // ensures the restart button won't come back until we need it to.
-  });
-
-  id('addQnA').addEventListener('click', () => { // when user clicks the click here button, next block of code runs.
-    beginQuiz.classList.add('hide'); // hides instructions, add question text and buttons.
-    addQtn.classList.remove('hide'); // shows form for the user to add their question.
-    // id('newQ').focus(); // puts focus on the first input of the form so the user doesn't have to, and they can start typing right away.
-  });
-
-  id('submitBtn').addEventListener('click', () => { // when user clicks submit button, next block of code runs.
-    if (id('newQ').value === '' || id('posibleAnsOne').value === '' || id('posibleAnsTwo').value === '' || id('posibleAnsThree').value === '' || id('posibleAnsFour').value === '' || id('correctAnswer').value === '') {
-      // if user didn't fill out the input fields, it justs sends them back to the start.
-
-      beginQuiz.classList.remove('hide'); // displays instructions, add question text and buttons.
-      addQtn.classList.add('hide'); // hides form, their text, and button.
-    } else { // if user did fill out the fields, next block of code runs.
-      beginQuiz.classList.remove('hide'); // displays instructions, add question text and buttons.
-      addQtn.classList.add('hide'); // hides form, their text, and button.
-      addNewQtn(); // calls function to add new question.
+    function trackAnimation(animInstance) {
+      if (animInstance) {
+        animations.push(animInstance);
+      }
+      return animInstance;
     }
-  });
 
-  id('jumpInBtn').addEventListener('click', () => {
-    jumpIn.classList.add('hide');
-    beginQuiz.classList.remove('hide');
-    id('footer').classList.remove('hide');
-    // id('name').focus();
-  });
-}
+    function buildGrid($container) {
+      const $rows = [];
+      for (let r = 0; r < CONFIG.GRID_ROWS; r++) {
+        const $row = $('<div>', { class: 'small justified row' });
+        for (let c = 0; c < CONFIG.GRID_COLS; c++) {
+          $row.append($('<div>', { class: 'square' }));
+        }
+        $rows.push($row);
+      }
+      $container.empty().append($rows);
+    }
 
-function getQuestions() {
-  const indices = generateIndices(10);
-  tempStorage = [];
-  for (let index of indices) {
-    tempStorage.push(questions[index]);
-  }
-}
+    return {
+      start($view) {
+        this.stop();
+        active = true;
 
-function generateIndices(numQuestions) {
-  const indices = [];
-  let index;
-  while (indices.length <= numQuestions) {
-    do {
-      index = Math.floor(Math.random() * questions.length);
-    } while (indices.includes(index));
-    indices.push(index);
-  }
-  return indices;
-}
+        const $grid = $view.find('#introGrid');
+        const $firstTitle = $view.find('#firstTitle');
+        const $secondTitle = $view.find('#secondTitle');
+        const $jumpInBtn = $view.find('#jumpInBtn');
 
-/* function picks a question at random, takes the answers of that question and sends them on for further processing later. */
-function randomizedQtn(array) {
-  const randomQtn = tempStorage[counter++]; // pick random question out of the array of questions we have.
+        buildGrid($grid);
 
-  setTimeout(() => { // timer.
-    const qtn = randomQtn.question; // separates question from answers.
-    const displayQtn = document.createElement('h3'); // creates h3 element to add question text to.
-    displayQtn.setAttribute('id', 'qtn'); // sets id for use later on.
-    displayQtn.className = 'my-4'; // bootstrap class for styling.
-    displayQtn.innerHTML = `${qtn}`; // add question text to h3..
-    qtnDisplay.appendChild(displayQtn); // appends h3 to div on html to display on screen.
-    displayAns(randomQtn); // calls next function and sends current question data with it.
-    tempStorage.push(randomQtn); // stores current question for future comparison ot avoid repetition.
-    qtnCntr.innerHTML = `Question ${counter} out of 10`; // displays progress on screen.
-  }, 1000); // timer interval in milliseconds.
-}
+        if (!anime || typeof anime.animate !== 'function') {
+          $jumpInBtn.removeClass('hide').show();
+          return;
+        }
 
-/* function takes current question and separates answers from correct answer, to display the answers on screen. */
-function displayAns(randomQtn) {
-  const randomAns = randomQtn.answers; // variable takes answers only from question.
-  const correctAns = randomQtn.correctAnswer; // variable isolates the correct answer from the rest of the answers.
-  const shuffled = [...randomAns]; // copy, don’t mutate original
-	for (let i = shuffled.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
-		[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-	}
+        const squares = $grid.find('.square').get();
+        const totalSquares = CONFIG.GRID_ROWS * CONFIG.GRID_COLS;
 
-  setTimeout(() => { // timer
-    shuffled.forEach((answer) => { // forEach takes every question individually.
-      const li = document.createElement('button'); // creates button to add each answer to.
-      li.className = 'm-4 answer'; // bootstrap and css classes for styling.
-      li.setAttribute('data-correct', answer === correctAns ? 'true' : 'false'); // data-correct attribute for verification.
-      li.innerHTML = `~ ${answer} ~`; // adds answer text to button.
-      answerDisplay.appendChild(li); // adds button to proper container to display answer on screen.
-    });
+        const animateGrid = () => {
+          if (!active || !squares.length) return;
+          const anim = anime.animate(squares, {
+            scale: [{ to: [0, 1.25] }, { to: 0 }],
+            boxShadow: [
+              { to: '0 0 1rem 0 currentColor' },
+              { to: '0 0 0rem 0 currentColor' },
+            ],
+            delay: anime.stagger(100, {
+              grid: [CONFIG.GRID_COLS, CONFIG.GRID_ROWS],
+              from: anime.utils.random(0, totalSquares - 1),
+            }),
+            onComplete: () => {
+              if (active) animateGrid();
+            },
+          });
+          trackAnimation(anim);
+        };
 
-    document.querySelectorAll('.answer').forEach(btn => { // Event Listener to check if answer was right or wrong.
-      btn.addEventListener('click', event => { // Applies to all possible answers.
-        nextBtn.classList.remove('hide'); // shows next button to keep moving forward.
-        rightWrongAns(event, correctAns); // calls function for right, wrong answer.
+        animateGrid();
+
+        const width = $(window).width();
+        const isMobile = width < 576;
+        const isTablet = width >= 576 && width < 992;
+        const titleSize = isMobile ? '2.2rem' : isTablet ? '3.5rem' : '5.5rem';
+        const subtitleSize = isMobile ? '1.25rem' : isTablet ? '1.8rem' : '3rem';
+
+        const firstTitleEl = $firstTitle[0];
+        if (firstTitleEl && typeof anime.splitText === 'function') {
+          const { words } = anime.splitText(firstTitleEl, {
+            words: { wrap: 'clip' },
+          });
+
+          trackAnimation(
+            anime.animate(words, {
+              y: [{ to: ['100%', '0%'] }, { to: '-100%', delay: 2600, ease: 'in(3)' }],
+              duration: 750,
+              ease: 'out(3)',
+              delay: anime.stagger(400),
+              loop: false,
+              fontSize: titleSize,
+            })
+          );
+        }
+
+        trackTimeout(() => {
+          $firstTitle.addClass('hidden');
+          $secondTitle.removeClass('hide');
+
+          const secondTitleEl = $secondTitle[0];
+          if (secondTitleEl && typeof anime.splitText === 'function') {
+            const { chars } = anime.splitText(secondTitleEl, {
+              chars: { wrap: 'clip' },
+            });
+
+            trackAnimation(
+              anime.animate(chars, {
+                y: [{ to: ['100%', '0%'] }, { to: '-100%', delay: 4200, ease: 'in(3)' }],
+                duration: 750,
+                ease: 'out(3)',
+                delay: anime.stagger(120),
+                loop: false,
+                fontSize: subtitleSize,
+                color: 'darkred',
+              })
+            );
+          }
+        }, CONFIG.INTRO_SECOND_TITLE_MS);
+
+        trackTimeout(() => {
+          $jumpInBtn.hide().removeClass('hide').slideDown('slow');
+        }, CONFIG.INTRO_BUTTON_REVEAL_MS);
+      },
+
+      stop() {
+        active = false;
+
+        timers.forEach((handle) => window.clearTimeout(handle));
+        timers = [];
+
+        animations.forEach((anim) => {
+          if (anim && typeof anim.cancel === 'function') {
+            anim.cancel();
+          } else if (anim && typeof anim.pause === 'function') {
+            anim.pause();
+          }
+        });
+        animations = [];
+      },
+    };
+  })();
+
+  /* =========================================================
+     JQUERY SPA VIEW & EVENT CONTROLLER
+  ========================================================= */
+  const App = (() => {
+    const $dom = {};
+    let lastScoreHistory = [];
+    let homeNoticeTimer = null;
+
+    function cachePersistentDom() {
+      $dom.$app = $('#app');
+      $dom.$footer = $('#footer');
+      $dom.$subjectModal = $('#subjectModal');
+      $dom.$scoreModal = $('#scoreModal');
+      $dom.$quizEndMessage = $('#quizEndMessage');
+      $dom.$trendIndicator = $('#trendIndicator');
+      $dom.$chartView = $('#chartView');
+      $dom.$progressChart = $('#progressChart');
+      $dom.$chartSummary = $('#chartSummary');
+    }
+
+    function getModal($modalEl) {
+      return bootstrap.Modal.getOrCreateInstance($modalEl[0]);
+    }
+
+    function populateSubjectSelect($select, selectedValue = '') {
+      const subjects = data ? data.subjects : [];
+      const $options = subjects.map((subject) =>
+        $('<option>', {
+          value: subject.id,
+          text: subject.label,
+        })
+      );
+
+      $select.find('option:not([value=""])').remove();
+      $select.append($options);
+
+      if (selectedValue && data && data.getSubject(selectedValue)) {
+        $select.val(selectedValue);
+      }
+    }
+
+    function clearHomeNoticeTimer() {
+      if (homeNoticeTimer !== null) {
+        window.clearTimeout(homeNoticeTimer);
+        homeNoticeTimer = null;
+      }
+    }
+
+    /* ----- View Hydrators ----- */
+    const views = {
+      intro($view) {
+        IntroController.start($view);
+      },
+
+      home($view, options = {}) {
+        const $nameInput = $view.find('#name');
+        const $category = $view.find('#category');
+        const $notice = $view.find('#homeNotice');
+
+        populateSubjectSelect($category, options.selectedSubject);
+
+        const savedName = Storage.getSavedUserName();
+        if (savedName) {
+          $nameInput.val(savedName);
+        }
+
+        if (options.notice) {
+          $notice.stop(true, true).text(options.notice).removeClass('hide').hide().fadeIn(250);
+          homeNoticeTimer = window.setTimeout(() => {
+            $notice.fadeOut(400, () => $notice.addClass('hide').text(''));
+            homeNoticeTimer = null;
+          }, CONFIG.HOME_NOTICE_DURATION_MS);
+        }
+      },
+
+      'add-question'($view, options = {}) {
+        const $category = $view.find('#addQtnCategory');
+        populateSubjectSelect($category, options.selectedSubject);
+        $category.trigger('focus');
+      },
+
+      quiz() {
+        renderQuestion();
+      },
+    };
+
+    /* ----- SPA Router / View Switcher ----- */
+    function navigate(viewName, options = {}) {
+      Timer.stop();
+      IntroController.stop();
+      clearHomeNoticeTimer();
+
+      const templateEl = $(`#tpl-${viewName}`)[0];
+      if (!templateEl) return;
+
+      const $fragment = $(templateEl.content.cloneNode(true));
+      $dom.$app.empty().append($fragment).attr('data-current-view', viewName);
+
+      // Show sticky footer on every screen except the dramatic intro
+      $dom.$footer.toggleClass('hide', viewName === 'intro');
+
+      if (typeof views[viewName] === 'function') {
+        views[viewName]($dom.$app, options);
+      }
+
+      $(document).trigger('superquiz:viewchange', [{ view: viewName }]);
+    }
+
+    /* ----- Quiz Screen Rendering ----- */
+    function updateTimerDisplay(secondsLeft) {
+      const $timer = $dom.$app.find('#scoreTimer');
+      $timer
+        .text(`Time: ${secondsLeft}s`)
+        .toggleClass('is-warning', secondsLeft <= 5 && secondsLeft > 3)
+        .toggleClass('is-danger', secondsLeft <= 3);
+    }
+
+    function showQuizFeedback(text, statusClass) {
+      $dom.$app
+        .find('#message')
+        .stop(true, true)
+        .removeClass('correct wrong timeout')
+        .addClass(statusClass)
+        .text(text)
+        .hide()
+        .fadeIn(200);
+    }
+
+    function lockAnswerButtons($selectedBtn, correctAnswer, isCorrect) {
+      const $buttons = $dom.$app.find('#answers .answer-btn');
+      $buttons.prop('disabled', true);
+
+      $buttons.each(function () {
+        const $btn = $(this);
+        if ($btn.data('answer') === correctAnswer) {
+          $btn.addClass('is-correct');
+        }
       });
-    })
-  }, 1000);
-  return;
-}
 
-/* function executes after the user answers and checks if the question was
-    answered correctly, then it executes the appropriate block of code. */
-function rightWrongAns(event, correctAns) {
-  const isCorrect = event.currentTarget.getAttribute('data-correct') === 'true';
-
-  if (isCorrect) {
-    const li = document.querySelectorAll('.answer'); // targets all answers on screen.
-    li.forEach(item => item.remove()); // removes them from screen.
-
-    const qtn = id('qtn'); // targets question.
-    qtn.remove(); // removes question also.
-
-    const correct = document.createElement('h2'); // creates element for message.
-    correct.setAttribute('id', 'title'); // adds id for manipulation later.
-    correct.className = 'display-2 text-center correct'; // bootstrap and css classes for styling.
-    correct.innerHTML = '~ CorrecT!! ~'; // message to user.
-    answerDisplay.appendChild(correct); // message added to proper container.
-
-    tally++; // score is incremented by one.
-    score.innerHTML = `${tally} out of 10`; // updates score on screen.
-    return;
-  } else {
-    const li = document.querySelectorAll('.answer'); // targets all answers on screen.
-    li.forEach(item => item.remove()); // removes them from screen.
-    const qtn = id('qtn'); // targets question.
-    qtn.remove(); // removes question also.
-    const wrong = document.createElement('h2'); // creates element for message.
-    wrong.setAttribute('id', 'title'); // adds id for manipulation later.
-    wrong.className = 'display-2 text-center wrong'; // bootstrap and css classes for styling.
-    wrong.innerHTML = `~ IncorrecT ~ <br/> <hr/> <h5 style='color: hsl(195, 53%, 79%);'> Answer: <code style='color: hsl(195, 53%, 79%);'>${correctAns.toLowerCase()}</code></h5>`; // message to user.
-    answerDisplay.appendChild(wrong); // updates score on screen.
-    return;
-  }
-}
-
-/* function executes once the question count has reached 10. */
-function endGame() {
-  const li = document.querySelectorAll('.answer'); // targets all answers on screen.
-  li.forEach(item => item.remove()); // removes them from screen.
-  const title = id('title'); // targets question.
-  title.remove(); // removes question also.
-  const goodBye = document.createElement('div'); // creates element for message.
-  goodBye.setAttribute('id', 'farewell'); // adds id for manipulation later.
-  goodBye.className = 'text-center my-5 finalScore'; // bootstrap and css classes for styling.
-  let finalScore = parseInt(score.innerHTML) / 10 * 100; // takes score and creates a percentage grade.
-
-  if (user) {
-   JSON.parse(sessionStorage.getItem('user'));
-   user.score.push(finalScore);
-   localStorage.setItem('user', JSON.stringify(user));
-   user.score.length > 2 ? user.score.shift() : user.score;
-   sessionStorage.setItem('user', JSON.stringify(user));
-
-    if (finalScore % user.score[0] > 0 ) {
-       goodBye.innerHTML = `Congratulations ${user.name}, You've Improved!! <br> You Scored ${finalScore}% This Time <br> Last Score was ${user.score[0]}%`;
-    } else {
-      if (finalScore >= 90 && finalScore <= 100) {
-       goodBye.innerHTML = `You got ${finalScore}% <br> Well Done ${user.name}!!`; // if grade is between 90 and 100%, it displays this message.
-      } else if (finalScore >= 80 && finalScore < 90) {
-         goodBye.innerHTML = `You got ${finalScore}% <br> You Have Potential ${user.name}!`; // if grade is between 80 and 90%, it displays this message.
-      } else if (finalScore >= 70 && finalScore < 80) {
-         goodBye.innerHTML = `You got ${finalScore}% <br> There is Still Hope in You ${user.name}`; // if grade is between 70 and 80%, it displays this message.
-      } else if (finalScore >= 60 && finalScore < 70) {
-         goodBye.innerHTML = `You got ${finalScore}% <br> Better Luck Next Time ${user.name}`; // if grade is between 60 and 70%, it displays this message.
-      } else {
-         goodBye.innerHTML = `You got ${finalScore}% <br> You Need to Study More ${user.name}!`; // if grade is 50% or below, it displays this message.
+      if ($selectedBtn && !isCorrect) {
+        $selectedBtn.addClass('is-wrong');
       }
+
+      $dom.$app.find('#nextBtn').prop('disabled', false);
     }
-  } else {
-      if (finalScore >= 90 && finalScore <= 100) {
-       goodBye.innerHTML = `You got ${finalScore}% <br> Well Done!!`; // if grade is between 90 and 100%, it displays this message.
-      } else if (finalScore >= 80 && finalScore < 90) {
-         goodBye.innerHTML = `You got ${finalScore}% <br> You Have Potential!`; // if grade is between 80 and 90%, it displays this message.
-      } else if (finalScore >= 70 && finalScore < 80) {
-         goodBye.innerHTML = `You got ${finalScore}% <br> There is Still Hope in You`; // if grade is between 70 and 80%, it displays this message.
-      } else if (finalScore >= 60 && finalScore < 70) {
-         goodBye.innerHTML = `You got ${finalScore}% <br> Better Luck Next Time`; // if grade is between 60 and 70%, it displays this message.
+
+    function renderQuestion() {
+      const state = QuizEngine.getState();
+      const q = QuizEngine.currentQuestion();
+      if (!q) {
+        finishQuiz();
+        return;
+      }
+
+      $dom.$app.find('#qtnCntr').text(`Question ${state.currentIndex + 1} of ${state.total}`);
+      $dom.$app.find('#score').text(state.score);
+      $dom.$app.find('#qtnScreen').text(Utils.normalizeText(q.question));
+
+      $dom.$app
+        .find('#message')
+        .stop(true, true)
+        .removeClass('correct wrong timeout')
+        .text('')
+        .hide();
+
+      const $answers = $dom.$app.find('#answers');
+      const $answerButtons = Utils.shuffle(q.answers).map((answerText) =>
+        $('<button>', {
+          type: 'button',
+          class: 'answer-btn m-2',
+          text: `~ ${Utils.normalizeText(answerText)} ~`,
+        }).data('answer', answerText)
+      );
+
+      $answers.empty().append($answerButtons);
+
+      $dom.$app
+        .find('#nextBtn')
+        .prop('disabled', true)
+        .text(QuizEngine.isLastQuestion() ? 'finish' : 'next');
+
+      Timer.start(Utils.getTimeLimit(state.currentIndex), updateTimerDisplay, handleTimeout);
+    }
+
+    function handleAnswerClick($btn) {
+      const result = QuizEngine.submitAnswer($btn.data('answer'));
+      if (!result) return;
+
+      Timer.stop();
+      $dom.$app.find('#score').text(result.score);
+      lockAnswerButtons($btn, result.correctAnswer, result.isCorrect);
+
+      if (result.isCorrect) {
+        showQuizFeedback('Correct! 🎉', 'correct');
       } else {
-         goodBye.innerHTML = `You got ${finalScore}% <br> You Need to Study More!`; // if grade is 50% or below, it displays this message.
+        showQuizFeedback(
+          `Incorrect 😢 Correct answer: ${Utils.normalizeText(result.correctAnswer)}`,
+          'wrong'
+        );
       }
     }
 
-  answerDisplay.appendChild(goodBye); // adds message to screen.
-  tempStorage = []; // empties cache in tempStorage for the next  playthrough.
+    function handleTimeout() {
+      const result = QuizEngine.handleTimeout();
+      if (!result) return;
 
-  setTimeout(() => { // timer
-    goodBye.innerHTML = ''; // deletes text for next process on the end animation.
-  }, 4600);
+      lockAnswerButtons(null, result.correctAnswer, false);
+      showQuizFeedback(
+        `⏱️ Time's up! Correct answer: ${Utils.normalizeText(result.correctAnswer)}`,
+        'timeout'
+      );
+    }
 
-  setTimeout(() => {
-    goodBye.innerHTML = ' Til\'  Next Time '; // next message in the animation.
-  }, 5200);
+    function finishQuiz() {
+      Timer.stop();
+      const { activeSubject, userName, score, total } = QuizEngine.getState();
+      const history = Storage.recordScore(activeSubject, userName, score, total);
+      const subjectInfo = data ? data.getSubject(activeSubject) : null;
+      const subjectLabel = subjectInfo ? subjectInfo.label : activeSubject;
 
-  setTimeout(() => {
-    $('#farewell').slideUp(1600); // last part of the animation.
-  }, 5600);
+      QuizEngine.reset();
+      navigate('home', { selectedSubject: activeSubject });
+      renderScoreModal(history, userName, subjectLabel);
+    }
 
-  setTimeout(() => {
-    goodBye.remove(); // removes container to ensure theres is no  interference in subsequent playthroughs.
-  }, 7200);
+    /* ----- Score Modal & Progress Chart ----- */
+    function renderScoreMessage(comparison, userName, subjectLabel) {
+      const $msg = $dom.$quizEndMessage;
+      $msg
+        .stop(true, true)
+        .removeClass('d-none alert-info alert-success alert-danger alert-warning')
+        .addClass(comparison.alertClass)
+        .empty();
 
-  /* all setTimeouts are set up so they do not overlap each other and for everything to run smooth. */
-  return;
-}
+      if (comparison.status === 'first') {
+        $msg.append(
+          document.createTextNode(`🎯 ${userName}, your ${subjectLabel} score was: `),
+          $('<strong>', { class: 'text-info', text: `${comparison.percent}%` })
+        );
+      } else if (comparison.status === 'improved') {
+        $msg.append(
+          document.createTextNode(`🚀 Great improvement, ${userName}! (${subjectLabel})`),
+          $('<br>'),
+          document.createTextNode(`${comparison.prevPercent}% → `),
+          $('<strong>', { class: 'text-success', text: `${comparison.percent}%` })
+        );
+      } else if (comparison.status === 'dropped') {
+        $msg.append(
+          document.createTextNode(`😢 Score dropped, ${userName} (${subjectLabel})`),
+          $('<br>'),
+          document.createTextNode(`${comparison.prevPercent}% → `),
+          $('<strong>', { class: 'text-danger', text: `${comparison.percent}%` })
+        );
+      } else {
+        $msg.append(
+          document.createTextNode(`⚠️ Score stayed the same, ${userName} (${subjectLabel})`),
+          $('<br>'),
+          $('<strong>', { class: 'text-warning', text: `${comparison.prevPercent}%` }),
+          document.createTextNode(' → '),
+          $('<strong>', { class: 'text-warning', text: `${comparison.percent}%` })
+        );
+      }
+    }
 
-/* function takes users input for the new question through the form. */
-function addNewQtn(event) {
-// Add new question to array to work with the class constructor.
-  let newQ = new Question(`${id('newQ').value.trim()}`, [`${id('posibleAnsOne').value.trim()}`, `${id('posibleAnsTwo').value.trim()}`,
-    `${id('posibleAnsThree').value.trim()}`, `${id('posibleAnsFour').value.trim()}`], `${id('correctAnswer').value.trim()}`);
+    function renderChart(history) {
+      $dom.$progressChart.empty();
+      $dom.$trendIndicator.text(Utils.computeTrend(history));
 
+      if (!history.length) {
+        $dom.$progressChart.append(
+          $('<div>', {
+            class: 'progress-chart-empty',
+            text: 'No attempts recorded in this timeframe yet.',
+          })
+        );
+        $dom.$chartSummary.text('0 attempts');
+        return;
+      }
 
-  questions.push(newQ); //Adds question to array for local storage.
-  localStorage.setItem('questions', JSON.stringify(questions)); // Puts data in local storage.
+      const $goalLine = $('<div>', { class: 'goal-line' }).css(
+        'top',
+        `${100 - CONFIG.GOAL_PERCENT}%`
+      );
+      $dom.$progressChart.append($goalLine);
 
-  const q = id('newQ').value = ''; // Clears input field.
-  const ans1 = id('posibleAnsOne').value = ''; // Clears input field.
-  const ans2 = id('posibleAnsTwo').value = ''; // Clears input field.
-  const ans3 = id('posibleAnsThree').value = ''; // Clears input field.
-  const ans4 = id('posibleAnsFour').value = ''; // Clears input field.
-  const rightAns = id('correctAnswer').value = ''; // Clears input field.
-  return;
-}
+      const $bars = history.map((entry, idx) => {
+        const percent = Utils.toPercent(entry.score, entry.total);
+        const color = percent >= CONFIG.GOAL_PERCENT ? '#198754' : percent >= 50 ? '#ffc107' : '#dc3545';
 
-/* function takes users input for the new question through the form. */
-function modalAddNewQtn(event) {
-// Add new question to array to work with the class constructor.
-  let newQ = new Question(`${id('newQstn').value.trim()}`, [`${id('ansOne').value.trim()}`, `${id('ansTwo').value.trim()}`, `${id('ansThree').value.trim()}`,
-    `${id('ansFour').value.trim()}`], `${id('correctAns').value.trim()}`);
+        return $('<div>', {
+          class: 'progress-bar',
+          title: `Attempt ${idx + 1}: ${entry.score}/${entry.total} (${percent}%)`,
+        }).css({
+          height: `${percent}%`,
+          background: color,
+        });
+      });
 
+      $dom.$progressChart.append($bars);
+      $dom.$chartSummary.text(`${history.length} attempt${history.length === 1 ? '' : 's'}`);
+    }
 
-  questions.push(newQ); //Adds question to array for local storage.
-  localStorage.setItem('questions', JSON.stringify(questions)); // Puts data in local storage.
+    function renderScoreModal(history, userName, subjectLabel) {
+      lastScoreHistory = history;
+      const comparison = Utils.getScoreComparison(history);
 
-  const q = id('newQstn').value = ''; // Clears input field.
-  const ans1 = id('ansOne').value = ''; // Clears input field.
-  const ans2 = id('ansTwo').value = ''; // Clears input field.
-  const ans3 = id('ansThree').value = ''; // Clears input field.
-  const ans4 = id('ansFour').value = ''; // Clears input field.
-  const rightAns = id('correctAns').value = '' // Clears input field.
-  return;
-}
+      renderScoreMessage(comparison, userName, subjectLabel);
+      $dom.$chartView.val('lifetime');
+      renderChart(history);
 
-eventListeners(); // Function self calls so that eventListeners are all available at any given time.
+      getModal($dom.$scoreModal).show();
+    }
 
+    /* ----- Add Question Form Handlers ----- */
+    function showAddQuestionError(message) {
+      $dom.$app
+        .find('#addQtnFeedback')
+        .stop(true, true)
+        .text(message)
+        .removeClass('hide')
+        .hide()
+        .fadeIn(200);
+    }
 
-// This eventListener triggers until after page loads.
-window.addEventListener('DOMContentLoaded', (() => {
-  const questionBank = JSON.parse(localStorage.getItem('questions')); // Retrieve questions added by users from local storage.
-  questionBank ? questionBank.forEach(question => questions.push(question)) : questionBank; // Add them to our questions array.
-}));
+    function syncCorrectAnswerLabels($view) {
+      const $select = $view.find('#correctAnswer');
+      $view.find('.answer-choice-input').each(function () {
+        const $input = $(this);
+        const idx = $input.data('choice-index');
+        const val = $.trim($input.val());
+        const label = val ? `Answer #${idx + 1}: ${val}` : `Possible Answer #${idx + 1}`;
+        $select.find(`option[value="${idx}"]`).text(label);
+      });
+    }
 
+    function handleAddQuestionSubmit($form) {
+      const subjectId = $form.find('#addQtnCategory').val();
+      if (!subjectId) {
+        getModal($dom.$subjectModal).show();
+        return;
+      }
 
-/* This is for the landing page title and grid animations with animejs 4.0 */
-window.onload = () => {
-	const { animate } = anime;
-	const squares = anime.utils.$('.square');
+      const questionText = $.trim($form.find('#newQ').val());
+      const answers = [
+        $.trim($form.find('#posibleAnsOne').val()),
+        $.trim($form.find('#posibleAnsTwo').val()),
+        $.trim($form.find('#posibleAnsThree').val()),
+        $.trim($form.find('#posibleAnsFour').val()),
+      ];
+      const correctIdxRaw = $form.find('#correctAnswer').val();
 
-	function animateGrid() {
-		anime.animate(squares, {
-			scale: [{ to: [0, 1.25] }, { to: 0 }],
-			boxShadow: [
-				{ to: '0 0 1rem 0 currentColor' },
-				{ to: '0 0 0rem 0 currentColor' },
-			],
-			delay: anime.stagger(100, {
-				grid: [11, 4],
-				from: anime.utils.random(0, 44),
-			}),
-			onComplete: animateGrid,
-		});
-	}
+      if (!questionText || answers.some((ans) => !ans) || correctIdxRaw === '') {
+        showAddQuestionError('Please fill out the question, all four answers, and select the correct answer.');
+        return;
+      }
 
-	animateGrid();
+      const uniqueAnswers = new Set(answers.map((ans) => ans.toLowerCase()));
+      if (uniqueAnswers.size < answers.length) {
+        showAddQuestionError('Please make sure all four answer choices are distinct.');
+        return;
+      }
 
-	id('jumpIn').classList.remove('hide'); // shows jumpIn container once page loads.
+      const correctIndex = Number(correctIdxRaw);
+      const correctAnswer = answers[correctIndex];
+      if (!correctAnswer) {
+        showAddQuestionError('Please select a valid correct answer.');
+        return;
+      }
 
-	// Title custom HTML Animation with animejs 4.0
-	// anime.splitText('h1', {
-	// 	chars: `<span class="char-3d word-{i}">
-	//     <em class="face face-top">{value}</em>
-	//     <em class="face-front">{value}</em>
-	//     <em class="face face-bottom">{value}</em>
-	//   </span>`,
-	// });
+      const QuestionCtor = data ? data.Question : null;
+      const newQuestion = QuestionCtor
+        ? new QuestionCtor(questionText, answers, correctAnswer)
+        : { question: questionText, answers, correctAnswer };
 
-	// const charsStagger = anime.stagger(100, { start: 0 });
+      const saved = Storage.saveUserQuestion(subjectId, newQuestion);
+      if (!saved) {
+        showAddQuestionError('Unable to save question to browser storage.');
+        return;
+      }
 
-	// anime.createTimeline({ defaults: { ease: 'linear', loop: true, duration: 1200 } })
-	// 	.add('.char-3d', { rotateX: -90 }, charsStagger)
-	// 	.add('.char-3d .face-top', { opacity: [0.5, 0] }, charsStagger)
-	// 	.add('.char-3d .face-front', { opacity: [1, 0.5] }, charsStagger)
-	// 	.add('.char-3d .face-bottom', { opacity: [0.5, 1] }, charsStagger);
+      const subjectInfo = data ? data.getSubject(subjectId) : null;
+      const subjectLabel = subjectInfo ? subjectInfo.label : subjectId;
 
-	// Word text animation with animejs 4.0 code block above has to be commented out for code below to work..
-	const { words } = anime.splitText('h1', {
-		words: { wrap: 'clip' },
-	});
+      $form[0].reset();
+      navigate('home', {
+        selectedSubject: subjectId,
+        notice: `Question added to ${subjectLabel}!`,
+      });
+    }
 
-	// Scale intro font sizes dynamically based on viewport width
-	const isMobile = window.innerWidth < 576;
-	const isTablet = window.innerWidth >= 576 && window.innerWidth < 992;
-	const titleSize = isMobile ? '2.2rem' : isTablet ? '3.5rem' : '5.5rem';
-	const subtitleSize = isMobile ? '1.25rem' : isTablet ? '1.8rem' : '3rem';
+    /* ----- Delegated Event Binding (Bound Once) ----- */
+    function bindEvents() {
+      $dom.$app.on('click.superquiz', '#jumpInBtn', () => {
+        navigate('home');
+      });
 
-	anime.animate(words, {
-		y: [{ to: ['100%', '0%'] }, { to: '-100%', delay: 2600, ease: 'in(3)' }],
-		duration: 750,
-		ease: 'out(3)',
-		delay: anime.stagger(400),
-		loop: false,
-		fontSize: titleSize,
-  } );
+      $dom.$app.on('submit.superquiz', '#startQuizForm', (event) => {
+        event.preventDefault();
+        const $form = $(event.currentTarget);
+        const subjectId = $form.find('#category').val();
+        const enteredName = $.trim($form.find('#name').val());
 
-  setTimeout(() => {
-		id('firstTitle').classList.add('hidden'); // hides first title after its animation ends.
-	}, 5000);
+        if (!subjectId) {
+          getModal($dom.$subjectModal).show();
+          return;
+        }
 
-	setTimeout(() => {
-    // timer
-    id('secondTitle').classList.remove('hide'); // hides second title after first title animation ends.
+        if (enteredName) {
+          Storage.saveUserName(enteredName);
+        }
 
-    const { chars } = anime.splitText('h4', {
-			chars: { wrap: 'clip' },
-		});
+        const userName = enteredName || Storage.getSavedUserName() || CONFIG.DEFAULT_USER;
+        if (QuizEngine.start(subjectId, userName)) {
+          navigate('quiz');
+        }
+      });
 
-		anime.animate(chars, {
-			y: [{ to: ['100%', '0%'] }, { to: '-100%', delay: 4200, ease: 'in(3)' }],
-			duration: 750,
-			ease: 'out(3)',
-			delay: anime.stagger(120),
-			loop: false,
-      fontSize: subtitleSize,
-      color: 'darkred'
-		});
-	}, 5000); // timer interval in milliseconds.
+      $dom.$app.on('click.superquiz', '#addQnA', () => {
+        const enteredName = $.trim($dom.$app.find('#name').val());
+        const selectedSubject = $dom.$app.find('#category').val();
+        if (enteredName) {
+          Storage.saveUserName(enteredName);
+        }
+        navigate('add-question', { selectedSubject });
+      });
 
-	setTimeout(() => {
-    // timer
-		$('#jumpInBtn').slideDown('slow'); // jQuery animation to slide down jumpIn container once page loads.
-	}, 14000); // timer interval in milliseconds.
-};
+      $dom.$app.on('click.superquiz', '#cancelAddQtn', () => {
+        const selectedSubject = $dom.$app.find('#addQtnCategory').val();
+        navigate('home', { selectedSubject });
+      });
+
+      $dom.$app.on('input.superquiz', '.answer-choice-input', () => {
+        syncCorrectAnswerLabels($dom.$app);
+      });
+
+      $dom.$app.on('submit.superquiz', '#addQtnForm', (event) => {
+        event.preventDefault();
+        handleAddQuestionSubmit($(event.currentTarget));
+      });
+
+      $dom.$app.on('click.superquiz', '#answers .answer-btn', (event) => {
+        handleAnswerClick($(event.currentTarget));
+      });
+
+      $dom.$app.on('click.superquiz', '#nextBtn', () => {
+        Timer.stop();
+        if (QuizEngine.advance()) {
+          renderQuestion();
+        } else {
+          finishQuiz();
+        }
+      });
+
+      $dom.$app.on('click.superquiz', '#restart', () => {
+        Timer.stop();
+        const { activeSubject } = QuizEngine.getState();
+        QuizEngine.reset();
+        navigate('home', { selectedSubject: activeSubject });
+      });
+
+      $dom.$scoreModal.on('change.superquiz', '#chartView', (event) => {
+        const view = $(event.currentTarget).val();
+        const filtered = view === 'weekly' ? Utils.filterWeekly(lastScoreHistory) : lastScoreHistory;
+        renderChart(filtered);
+      });
+    }
+
+    return {
+      init() {
+        cachePersistentDom();
+        bindEvents();
+        navigate('intro');
+      },
+    };
+  })();
+
+  $(() => {
+    App.init();
+  });
+})(jQuery, window.anime, window.bootstrap, window.SuperQuizData);
