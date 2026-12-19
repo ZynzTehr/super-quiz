@@ -919,6 +919,14 @@
         const filtered = view === 'weekly' ? Utils.filterWeekly(lastScoreHistory) : lastScoreHistory;
         renderChart(filtered);
       });
+
+      // Avoid Bootstrap 5.2 aria-hidden focus warning when dismissing a modal via a focused button
+      $dom.$subjectModal.add($dom.$scoreModal).on('hide.bs.modal.superquiz', (event) => {
+        const active = document.activeElement;
+        if (active && event.currentTarget.contains(active) && typeof active.blur === 'function') {
+          active.blur();
+        }
+      });
     }
 
     return {
