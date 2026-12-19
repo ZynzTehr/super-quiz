@@ -364,24 +364,36 @@ const mathQ = [
 	new Question('Solve: x + 12 = 30', ['16', '17', '18', '19'], '18'),
 	new Question('Solve: 9x = 81', ['7', '8', '9', '10'], '9'),
 	new Question('Solve: 2(x + 4) = 16', ['4', '6', '8', '10'], '4'),
-	new Question('Solve: x² = 25', ['3', '4', '5', '6'], '5'),
-	new Question('Solve: x² = 36', ['4', '5', '6', '7'], '6'),
-	new Question('Solve: x² = 49', ['5', '6', '7', '8'], '7'),
-	new Question('Solve: 2x² = 18', ['2', '3', '4', '5'], '3'),
-	new Question('Solve: x² - 9 = 0', ['-3', '3', 'Both', 'Neither'], 'Both'),
+	new Question('Solve (x > 0): x² = 25', ['3', '4', '5', '6'], '5'),
+	new Question('Solve (x > 0): x² = 36', ['4', '5', '6', '7'], '6'),
+	new Question('Solve (x > 0): x² = 49', ['5', '6', '7', '8'], '7'),
+	new Question('Solve (x > 0): 2x² = 18', ['2', '3', '4', '5'], '3'),
+	new Question(
+		'Solve: x² - 9 = 0',
+		['-3 only', '3 only', '3 and -3', 'No real solution'],
+		'3 and -3'
+	),
 	new Question('Solve: 3x + 9 = 0', ['-1', '-2', '-3', '-4'], '-3'),
 	new Question('Solve: x/3 + 5 = 9', ['9', '10', '11', '12'], '12'),
 	new Question('Solve: 4x - 8 = 0', ['1', '2', '3', '4'], '2'),
-	new Question('Solve: x² = 64', ['6', '7', '8', '9'], '8'),
+	new Question('Solve (x > 0): x² = 64', ['6', '7', '8', '9'], '8'),
 	new Question('Solve: 5(x - 2) = 15', ['4', '5', '6', '7'], '5'),
-	new Question('Solve: x² - 16 = 0', ['4', '-4', 'Both', 'Neither'], 'Both'),
+	new Question(
+		'Solve: x² - 16 = 0',
+		['4 only', '-4 only', '4 and -4', 'No real solution'],
+		'4 and -4'
+	),
 	new Question('Solve: 6x = 3x + 12', ['3', '4', '5', '6'], '4'),
-	new Question('Solve: x² + 1 = 10', ['2', '3', '4', '5'], '3'),
-	new Question('Solve: 2x² = 50', ['4', '5', '6', '7'], '5'),
-	new Question('Solve: x² - 1 = 0', ['1', '-1', 'Both', 'Neither'], 'Both'),
+	new Question('Solve (x > 0): x² + 1 = 10', ['2', '3', '4', '5'], '3'),
+	new Question('Solve (x > 0): 2x² = 50', ['4', '5', '6', '7'], '5'),
+	new Question(
+		'Solve: x² - 1 = 0',
+		['1 only', '-1 only', '1 and -1', 'No real solution'],
+		'1 and -1'
+	),
 	new Question('Solve: 10x = 2x + 40', ['4', '5', '6', '7'], '5'),
-	new Question('Solve: x² = 100', ['9', '10', '11', '12'], '10'),
-	new Question('Solve: 3(x + 2) = 21', ['5', '6', '7', '8'], '7'),
+	new Question('Solve (x > 0): x² = 100', ['9', '10', '11', '12'], '10'),
+	new Question('Solve: 3(x + 2) = 21', ['5', '6', '7', '8'], '5'),
 	new Question('Solve: x/2 + 7 = 15', ['14', '15', '16', '17'], '16'),
 ];
 
@@ -428,7 +440,7 @@ const trigQ = [
 		],
 		'Opposite/Adjacent'
 	),
-	new Question('What is tan(45°)?', ['0', '1', '√3', 'undefined'], '1'),
+	new Question('What is tan(60°)?', ['0', '1', '√3', '√3/3'], '√3'),
 	new Question('What is sin(180°)?', ['0', '1', '-1', 'undefined'], '0'),
 	new Question('What is cos(180°)?', ['0', '1', '-1', 'undefined'], '-1'),
 	new Question('What is tan(90°)?', ['0', '1', '-1', 'undefined'], 'undefined'),
@@ -453,7 +465,7 @@ const trigQ = [
 	new Question('What is sin(45°)?', ['1/2', '√2/2', '√3/2', '1'], '√2/2'),
 	new Question(
 		'Which trig function is undefined at 90°?',
-		['sine', 'cosine', 'tangent', 'secant'],
+		['sine', 'cosine', 'tangent', 'cotangent'],
 		'tangent'
 	),
 	new Question(
@@ -486,21 +498,21 @@ const trigQ = [
 	),
 	new Question(
 		'What is cotθ?',
-		['sinθ/cosθ', 'cosθ/sinθ', '1/tanθ', 'Both B and C'],
-		'Both B and C'
+		['sinθ/cosθ', 'cosθ/sinθ', '1/tanθ', 'Both cosθ/sinθ and 1/tanθ'],
+		'Both cosθ/sinθ and 1/tanθ'
 	),
 	new Question(
-		'Solve: sinθ = 0 for 0° ≤ θ ≤ 360°',
+		'Solve: sinθ = 0 for 0° ≤ θ < 360°',
 		['0°, 180°', '90°, 270°', '45°, 135°', 'All angles'],
 		'0°, 180°'
 	),
 	new Question(
-		'Solve: cosθ = 0 for 0° ≤ θ ≤ 360°',
+		'Solve: cosθ = 0 for 0° ≤ θ < 360°',
 		['0°, 180°', '90°, 270°', '45°, 135°', 'None'],
 		'90°, 270°'
 	),
 	new Question(
-		'Solve: tanθ = 1 for 0° ≤ θ ≤ 360°',
+		'Solve: tanθ = 1 for 0° ≤ θ < 360°',
 		['45°, 225°', '90°, 270°', '30°, 210°', '60°, 240°'],
 		'45°, 225°'
 	),
@@ -562,8 +574,8 @@ const trigQ = [
 	new Question('What is sin(π)?', ['0', '1', '-1', 'undefined'], '0'),
 	new Question('What is cos(π/2)?', ['0', '1', '-1', 'undefined'], '0'),
 	new Question(
-		'Which trig function has asymptotes?',
-		['sine', 'cosine', 'tangent', 'secant'],
+		'Which trig function has vertical asymptotes?',
+		['sine', 'cosine', 'tangent', 'none of these'],
 		'tangent'
 	),
 
@@ -648,8 +660,8 @@ const trigQ = [
 	new Question('What is cos(2π)?', ['0', '1', '-1', 'undefined'], '1'),
 	new Question(
 		'Which function is odd?',
-		['sin', 'cos', 'sec', 'Both sin and tan'],
-		'Both sin and tan'
+		['sin', 'cos', 'sec', 'cos²'],
+		'sin'
 	),
 	new Question('Which function is even?', ['sin', 'cos', 'tan', 'csc'], 'cos'),
 	new Question('What is tan(π)?', ['0', '1', '-1', 'undefined'], '0'),
@@ -739,12 +751,20 @@ const algebraQ = [
 		['(x - 3)(x + 3)', '(x - 9)(x + 1)', 'x(x - 9)', 'Prime'],
 		'(x - 3)(x + 3)'
 	),
-	new Question('Solve: x² - 4 = 0', ['2', '-2', 'Both', 'Neither'], 'Both'),
+	new Question(
+		'Solve: x² - 4 = 0',
+		['2 only', '-2 only', '2 and -2', 'No real solution'],
+		'2 and -2'
+	),
 	new Question('Solve: 3x + 6 = 21', ['4', '5', '6', '7'], '5'),
-	new Question('Solve: x² = 25', ['5', '-5', 'Both', 'Neither'], 'Both'),
+	new Question(
+		'Solve: x² = 25',
+		['5 only', '-5 only', '5 and -5', 'No real solution'],
+		'5 and -5'
+	),
 	new Question('Simplify: (2x)(3x)', ['5x', '6x', '6x²', 'x²'], '6x²'),
 	new Question('Solve: 2(x + 4) = 16', ['2', '4', '6', '8'], '4'),
-	new Question('Solve: x² + 7 = 16', ['2', '3', '4', '5'], '3'),
+	new Question('Solve (x > 0): x² + 7 = 16', ['2', '3', '4', '5'], '3'),
 	new Question(
 		'Factor: x² + 6x + 9',
 		['(x + 3)²', '(x - 3)²', 'x(x + 9)', 'Prime'],
@@ -756,11 +776,15 @@ const algebraQ = [
 		['x² + 5x + 6', 'x² + 6x + 6', 'x² + 5x', 'x² + 6'],
 		'x² + 5x + 6'
 	),
-	new Question('Solve: x² - 1 = 0', ['1', '-1', 'Both', 'Neither'], 'Both'),
+	new Question(
+		'Solve: x² - 1 = 0',
+		['1 only', '-1 only', '1 and -1', 'No real solution'],
+		'1 and -1'
+	),
 	new Question('Solve: 4x + 8 = 0', ['-1', '-2', '-3', '-4'], '-2'),
 	new Question('Simplify: (x²)³', ['x⁵', 'x⁶', 'x⁸', 'x⁹'], 'x⁶'),
 	new Question('Solve: 3(x - 2) = 12', ['4', '5', '6', '7'], '6'),
-	new Question('Solve: x² + 1 = 10', ['2', '3', '4', '5'], '3'),
+	new Question('Solve (x > 0): x² + 1 = 10', ['2', '3', '4', '5'], '3'),
 	new Question(
 		'Factor: x² - 16',
 		['(x - 4)(x + 4)', '(x - 8)(x + 2)', 'x(x - 16)', 'Prime'],
@@ -768,21 +792,33 @@ const algebraQ = [
 	),
 	new Question('Solve: 6x = 3x + 9', ['2', '3', '4', '5'], '3'),
 	new Question('Simplify: (3x²)(2x)', ['5x³', '6x³', '6x²', 'x³'], '6x³'),
-	new Question('Solve: x² - 7x = 0', ['7', '0', 'Both', 'Neither'], 'Both'),
+	new Question(
+		'Solve: x² - 7x = 0',
+		['7 only', '0 only', '0 and 7', 'No real solution'],
+		'0 and 7'
+	),
 	new Question('Solve: 10 - 2x = 4', ['2', '3', '4', '5'], '3'),
 	new Question(
 		'Factor: x² - 5x',
 		['x(x - 5)', '(x - 1)(x - 5)', 'x(x + 5)', 'Prime'],
 		'x(x - 5)'
 	),
-	new Question('Solve: x² = 49', ['7', '-7', 'Both', 'Neither'], 'Both'),
-	new Question('Solve: 2x² = 18', ['2', '3', '4', '5'], '3'),
+	new Question(
+		'Solve: x² = 49',
+		['7 only', '-7 only', '7 and -7', 'No real solution'],
+		'7 and -7'
+	),
+	new Question('Solve (x > 0): 2x² = 18', ['2', '3', '4', '5'], '3'),
 	new Question(
 		'Simplify: (x - 4)²',
 		['x² - 16', 'x² - 8x + 16', 'x² + 8x + 16', 'x² - 4'],
 		'x² - 8x + 16'
 	),
-	new Question('Solve: x² - 25 = 0', ['5', '-5', 'Both', 'Neither'], 'Both'),
+	new Question(
+		'Solve: x² - 25 = 0',
+		['5 only', '-5 only', '5 and -5', 'No real solution'],
+		'5 and -5'
+	),
 
 	// HARD (71–100): quadratics, systems, word problems
 	new Question(
@@ -800,13 +836,17 @@ const algebraQ = [
 		['2 and -3', '3 and -2', '6 and -1', '-6 and 1'],
 		'2 and -3'
 	),
-	new Question('Solve: 2x² = 50', ['4', '5', '6', '7'], '5'),
+	new Question('Solve (x > 0): 2x² = 50', ['4', '5', '6', '7'], '5'),
 	new Question(
 		'Solve: x² + 9 = 0',
-		['3', '-3', 'Both', 'No real solution'],
+		['3', '-3', '3 and -3', 'No real solution'],
 		'No real solution'
 	),
-	new Question('Solve: x² - 2x = 0', ['2', '0', 'Both', 'Neither'], 'Both'),
+	new Question(
+		'Solve: x² - 2x = 0',
+		['2 only', '0 only', '0 and 2', 'No real solution'],
+		'0 and 2'
+	),
 	new Question(
 		'Solve system: x + y = 10, y = 4',
 		['x = 4', 'x = 6', 'x = 10', 'x = 14'],
@@ -817,13 +857,17 @@ const algebraQ = [
 		['x = 1', 'x = 3', 'x = 5', 'x = 7'],
 		'x = 5'
 	),
-	new Question('Solve: 3x² = 27', ['2', '3', '4', '5'], '3'),
+	new Question('Solve (x > 0): 3x² = 27', ['2', '3', '4', '5'], '3'),
 	new Question(
 		'Solve: (x - 1)(x - 5) = 0',
 		['1 and 5', '-1 and 5', '1 and -5', '0 and 5'],
 		'1 and 5'
 	),
-	new Question('Solve: x² + 4x + 4 = 0', ['-2', '2', 'Both', 'Neither'], '-2'),
+	new Question(
+		'Solve: x² + 4x + 4 = 0',
+		['-2', '2', '2 and -2', 'No real solution'],
+		'-2'
+	),
 	new Question(
 		'Solve: 4x² = 64',
 		['2', '4', '-4', 'Both 4 and -4'],
@@ -834,7 +878,7 @@ const algebraQ = [
 		['4 and -3', '3 and -4', '6 and -2', '-6 and 2'],
 		'4 and -3'
 	),
-	new Question('Solve: 5x² = 45', ['2', '3', '4', '5'], '3'),
+	new Question('Solve (x > 0): 5x² = 45', ['2', '3', '4', '5'], '3'),
 	new Question(
 		'Solve system: x + y = 7, x = 2',
 		['y = 3', 'y = 4', 'y = 5', 'y = 6'],
@@ -842,7 +886,7 @@ const algebraQ = [
 	),
 	new Question(
 		'Solve: x² = -9',
-		['3', '-3', 'Both', 'No real solution'],
+		['3', '-3', '3 and -3', 'No real solution'],
 		'No real solution'
 	),
 	new Question(
@@ -860,8 +904,12 @@ const algebraQ = [
 		['3 and -5', '5 and -3', '15 and 1', '-15 and 1'],
 		'3 and -5'
 	),
-	new Question('Solve: x² - 10x + 25 = 0', ['5', '-5', 'Both', 'Neither'], '5'),
-	new Question('Solve: 6x² = 54', ['2', '3', '4', '5'], '3'),
+	new Question(
+		'Solve: x² - 10x + 25 = 0',
+		['5', '-5', '5 and -5', 'No real solution'],
+		'5'
+	),
+	new Question('Solve (x > 0): 6x² = 54', ['2', '3', '4', '5'], '3'),
 	new Question(
 		'Solve system: x + y = 9, y = 6',
 		['x = 2', 'x = 3', 'x = 4', 'x = 5'],
@@ -869,19 +917,35 @@ const algebraQ = [
 	),
 	new Question(
 		'Solve: x² + 16 = 0',
-		['4', '-4', 'Both', 'No real solution'],
+		['4', '-4', '4 and -4', 'No real solution'],
 		'No real solution'
 	),
-	new Question('Solve: (x - 4)² = 0', ['4', '-4', 'Both', 'Neither'], '4'),
-	new Question('Solve: 3x² - 12 = 0', ['2', '-2', 'Both', 'Neither'], 'Both'),
-	new Question('Solve: x² - 6x = 0', ['6', '0', 'Both', 'Neither'], 'Both'),
-	new Question('Solve: 7x² = 63', ['2', '3', '4', '5'], '3'),
+	new Question(
+		'Solve: (x - 4)² = 0',
+		['4', '-4', '4 and -4', 'No real solution'],
+		'4'
+	),
+	new Question(
+		'Solve: 3x² - 12 = 0',
+		['2 only', '-2 only', '2 and -2', 'No real solution'],
+		'2 and -2'
+	),
+	new Question(
+		'Solve: x² - 6x = 0',
+		['6 only', '0 only', '0 and 6', 'No real solution'],
+		'0 and 6'
+	),
+	new Question('Solve (x > 0): 7x² = 63', ['2', '3', '4', '5'], '3'),
 	new Question(
 		'Solve system: x = 5, x + y = 12',
 		['y = 5', 'y = 6', 'y = 7', 'y = 8'],
 		'y = 7'
 	),
-	new Question('Solve: x² - 49 = 0', ['7', '-7', 'Both', 'Neither'], 'Both'),
+	new Question(
+		'Solve: x² - 49 = 0',
+		['7 only', '-7 only', '7 and -7', 'No real solution'],
+		'7 and -7'
+	),
 	new Question(
 		'Solve: (x + 5)(x - 5) = 0',
 		['5 and -5', '0 and 5', '-5 only', '5 only'],
@@ -1022,8 +1086,8 @@ const algebra2Q = [
 	new Question('Simplify: i³', ['-1', 'i', '-i', '1'], '-i'),
 	new Question('Simplify: i⁴', ['-1', '1', 'i', '-i'], '1'),
 	new Question(
-		'Solve: x² + 4 = 0',
-		['2', '-2', 'Both', '2i and -2i'],
+		'Solve over complex numbers: x² + 4 = 0',
+		['2', '-2', '2 and -2', '2i and -2i'],
 		'2i and -2i'
 	),
 	new Question(
@@ -1072,7 +1136,7 @@ const algebra2Q = [
 	),
 	new Question('Simplify: √(-9)', ['3', '-3', '3i', '-3i'], '3i'),
 	new Question(
-		'Find the focus of y = x² + 4x',
+		'Find the focus of y² = 8x',
 		['(0,1)', '(1,0)', '(2,0)', '(0,2)'],
 		'(2,0)'
 	),
@@ -1086,7 +1150,7 @@ const algebra2Q = [
 		['5', '6', '-6', '-5'],
 		'6'
 	),
-	new Question('Simplify: (2 - i)(2 + i)', ['3', '4', '5', '6'], '5'),
+	new Question('Simplify: (3 - i)(3 + i)', ['8', '9', '10', '12'], '10'),
 	new Question(
 		'Find the midpoint of (2,4) and (6,8)',
 		['(4,6)', '(5,6)', '(4,5)', '(6,4)'],
@@ -1103,7 +1167,7 @@ const algebra2Q = [
 		'No real roots'
 	),
 	new Question(
-		'Find the asymptote of f(x) = 1/x',
+		'Find the vertical asymptote of f(x) = 1/x',
 		['x = 0', 'y = 0', 'x = 1', 'y = 1'],
 		'x = 0'
 	),
@@ -1124,8 +1188,8 @@ const algebra2Q = [
 	),
 	new Question(
 		'Find the zeros of x² - 9',
-		['3', '-3', 'Both', 'Neither'],
-		'Both'
+		['3 only', '-3 only', '3 and -3', 'No real zeros'],
+		'3 and -3'
 	),
 	new Question(
 		'Solve: (x + 1)/(x - 1) = 0',
@@ -1190,7 +1254,7 @@ const preCalcQ = [
 	),
 	new Question(
 		'Which represents a function?',
-		['x² = y', 'y = ±x', 'Each x has one y', 'Circle'],
+		['x = y²', 'y = ±x', 'Each x has one y', 'Circle'],
 		'Each x has one y'
 	),
 	new Question(
@@ -1271,7 +1335,11 @@ const preCalcQ = [
 		['(x - 4)(x + 4)', '(x - 8)(x + 2)', 'Prime', 'x(x - 16)'],
 		'(x - 4)(x + 4)'
 	),
-	new Question('Solve: x² = 9', ['3', '-3', 'Both', 'Neither'], 'Both'),
+	new Question(
+		'Solve: x² = 9',
+		['3 only', '-3 only', '3 and -3', 'No real solution'],
+		'3 and -3'
+	),
 	new Question('What is sin(30°)?', ['1/2', '√2/2', '√3/2', '1'], '1/2'),
 	new Question('What is cos(60°)?', ['1/2', '√2/2', '√3/2', '1'], '1/2'),
 	new Question('What is tan(45°)?', ['0', '1', '√3', 'Undefined'], '1'),
@@ -1339,8 +1407,8 @@ const preCalcQ = [
 	new Question('What is sin(π)?', ['0', '1', '-1', 'Undefined'], '0'),
 	new Question(
 		'Which trig function is odd?',
-		['sin', 'cos', 'sec', 'Both sin and tan'],
-		'Both sin and tan'
+		['sin', 'cos', 'sec', 'cos²'],
+		'sin'
 	),
 	new Question(
 		'Which trig function is even?',
@@ -1364,8 +1432,8 @@ const preCalcQ = [
 	),
 	new Question(
 		'Which graph represents a one-to-one function?',
-		['Parabola', 'Horizontal line', 'Cubic', 'Circle'],
-		'Cubic'
+		['Parabola', 'Horizontal line', 'Cubic (y = x³)', 'Circle'],
+		'Cubic (y = x³)'
 	),
 	new Question(
 		'What is the end behavior of y = x³?',
@@ -1382,7 +1450,7 @@ const preCalcQ = [
 		['Up both', 'Down both', 'Left down, right up', 'Left up, right down'],
 		'Down both'
 	),
-	new Question('Solve: 3x² = 27', ['2', '3', '4', '5'], '3'),
+	new Question('Solve (x > 0): 3x² = 27', ['2', '3', '4', '5'], '3'),
 	new Question('Solve: log₄(16)', ['2', '3', '4', '8'], '2'),
 
 	// HARD (66–100): limits intuition, vectors, conics, advanced
@@ -1480,7 +1548,11 @@ const preCalcQ = [
 		['x = 2', 'x = -2', 'x = 4', 'x = 0'],
 		'x = 2'
 	),
-	new Question('Solve: x² + 4 = 0', ['±2', '±2i', '0', 'No solution'], '±2i'),
+	new Question(
+		'Solve over complex numbers: x² + 4 = 0',
+		['±2', '±2i', '0', 'No solution'],
+		'±2i'
+	),
 	new Question(
 		'Which sequence is arithmetic?',
 		['2,4,8,16', '1,3,5,7', '1,2,4,8', '3,6,12,24'],
@@ -1689,7 +1761,7 @@ const calculusQ = [
 		'Rates changing over time'
 	),
 	new Question(
-		'Which derivative gives velocity?',
+		'The derivative of which quantity gives velocity?',
 		['Position', 'Acceleration', 'Distance', 'Integral'],
 		'Position'
 	),
@@ -1733,7 +1805,11 @@ const calculusQ = [
 		['f(a)', "f'(a)", "f''(a)", 'lim(x→a)'],
 		"f'(a)"
 	),
-	new Question('What is d/dx (e³x)?', ['e³x', '3e³x', 'x³e', 'ln(x)'], '3e³x'),
+	new Question(
+		'What is d/dx (e^(3x))?',
+		['e^(3x)', '3e^(3x)', '3xe^(3x)', 'ln(3x)'],
+		'3e^(3x)'
+	),
 	new Question('What is d/dx (ln(3x))?', ['1/x', '3/x', 'ln(x)', '3'], '1/x'),
 	new Question(
 		'What does linear approximation estimate?',
@@ -1776,7 +1852,7 @@ const calculusQ = [
 	new Question('What is ∫ x dx?', ['x²', 'x²/2', '2x', 'ln(x)'], 'x²/2'),
 	new Question(
 		'What is ∫ 3x² dx?',
-		['x³', 'x³ + C', 'x³ + C', 'x³ + C'],
+		['x³', 'x³ + C', '3x³ + C', '6x + C'],
 		'x³ + C'
 	),
 	new Question(
@@ -1785,7 +1861,7 @@ const calculusQ = [
 		'C'
 	),
 	new Question('What is ∫ eˣ dx?', ['eˣ', 'xeˣ', 'ln(x)', '1/x'], 'eˣ'),
-	new Question('What is ∫ 1/x dx?', ['ln(x)', '1/x²', 'x', 'eˣ'], 'ln(x)'),
+	new Question('What is ∫ 1/x dx?', ['ln|x|', '-1/x²', 'x', 'eˣ'], 'ln|x|'),
 	new Question(
 		'What is ∫ cos(x) dx?',
 		['sin(x)', '-sin(x)', 'cos(x)', '-cos(x)'],
@@ -1810,8 +1886,8 @@ const calculusQ = [
 	new Question('What is ∫ x² dx?', ['x³/3', '2x', 'x²', 'x³'], 'x³/3'),
 	new Question(
 		'What is average value of f(x) on [a,b]?',
-		['(b-a)f(x)', '∫f(x)/(b-a)', 'f(b)-f(a)', "f'(x)"],
-		'∫f(x)/(b-a)'
+		['(b-a)f(x)', '(1/(b-a)) ∫ₐᵇ f(x) dx', 'f(b)-f(a)', "f'(x)"],
+		'(1/(b-a)) ∫ₐᵇ f(x) dx'
 	),
 	new Question(
 		'What is u-substitution used for?',
@@ -1854,8 +1930,8 @@ const calculusQ = [
 	),
 	new Question(
 		'What is volume by washer method?',
-		['π(R² - r²)', '2πr', 'πr²', 'R - r'],
-		'π(R² - r²)'
+		['π∫(R² - r²)dx', '2π∫r dx', 'π∫r² dx', '∫(R - r)dx'],
+		'π∫(R² - r²)dx'
 	),
 	new Question(
 		'What does accumulation mean?',
