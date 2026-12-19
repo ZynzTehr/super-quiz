@@ -20,7 +20,7 @@ const codingQ = [
 		'No, methods are like functions inside of objects'
 	),
 	new Question(
-		'Which function will allow you to turn the string variable x into a number? <br> let x = "1"?',
+		'Which function will allow you to turn the string variable x into a number?\nlet x = "1";',
 		['parseInt(x)', 'x.toNumber()', 'number(x)', 'int(x)'],
 		'parseInt(x)'
 	),
@@ -42,10 +42,10 @@ const codingQ = [
 			'let today = Date.now()',
 			'let today = Date()',
 		],
-		'let today = new Date(Date())'
+		'let today = new Date()'
 	),
 	new Question(
-		'Your classmate wants to code the directions from their house to their favorite ice cream shop. Which data structure would you advise them to use? ',
+		'Your classmate wants to code the directions from their house to their favorite ice cream shop. Which data structure would you advise them to use?',
 		[
 			'a string, because all of the directions will be text',
 			'an object, so you can store different types of data',
@@ -57,10 +57,10 @@ const codingQ = [
 	new Question(
 		'What are five primitive data types used in JavaScript?',
 		[
-			'String, Object, Number, Null, Boolean ',
+			'String, Object, Number, Null, Boolean',
 			'String, Number, Boolean, Null, Undefined',
 			'Strings, Objects, Number, Array, Boolean',
-			'String, Object, Number, Undefined, Boolean ',
+			'String, Object, Number, Undefined, Boolean',
 		],
 		'String, Number, Boolean, Null, Undefined'
 	),
@@ -83,7 +83,7 @@ const codingQ = [
 			'$(#clickMe).onClick(function(){})',
 			'$("#clickMe").on("click", ()=>{});',
 		],
-		'$(button#clickMe).click(function(){});'
+		'$("#clickMe").on("click", ()=>{});'
 	),
 	new Question(
 		'Your classmate wants to create a button on a web page that will populate a div with text describing what element was just clicked on. A good choice for this functionality would be...?',
@@ -98,12 +98,12 @@ const codingQ = [
 	new Question(
 		'Which jQuery line will select all div elements that include the word "John" and add a style attribute of text-decoration: underline to those elements?',
 		[
-			'$( "div:with("John")" ).css( "text-decoration", "underline" ); ',
-			'$( "div:contains("John")" ).css( "text-decoration", "underline" );',
-			'$( "div:contains("John")" ).style( "text-decoration", "underline" ); ',
-			'None of the above',
+			'$(\'div:with("John")\').css("text-decoration", "underline");',
+			'$(\'div:contains("John")\').css("text-decoration", "underline");',
+			'$(\'div:contains("John")\').style("text-decoration", "underline");',
+			'None of these',
 		],
-		'$( "div:contains("John")" ).css( "text-decoration", "underline" );'
+		'$(\'div:contains("John")\').css("text-decoration", "underline");'
 	),
 	new Question(
 		'What type of element will $(":checked") select?',
@@ -117,7 +117,7 @@ const codingQ = [
 	),
 	new Question(
 		'Which jQuery line will select all images that have an alt attribute?',
-		['$("img alt") ', '$("img[alt]")', 'All of them will', '$("img.alt")'],
+		['$("img alt")', '$("img[alt]")', 'All of them will', '$("img.alt")'],
 		'$("img[alt]")'
 	),
 
@@ -144,12 +144,12 @@ const codingQ = [
 	new Question(
 		'Which jQuery line will select all href attributes in a tags ending with .pdf?',
 		[
-			'$("a[href=".pdf"]")',
-			'$("a[href$=".pdf""])',
-			'$("a[href^=".pdf"]")',
-			'$("a[href$=".pdf"]")',
+			'$(\'a[href=".pdf"]\')',
+			'$(\'a[href*=".pdf"]\')',
+			'$(\'a[href^=".pdf"]\')',
+			'$(\'a[href$=".pdf"]\')',
 		],
-		'$("a[href^=".pdf"]")'
+		'$(\'a[href$=".pdf"]\')'
 	),
 	new Question(
 		'Which jQuery line would set background-color to green and font-size to 12px?',
@@ -157,7 +157,7 @@ const codingQ = [
 			'.style({background-color:"green", font-size:12px});',
 			'.css({"background-color":"green", "font-size":"12px"});',
 			'.css("background-color":green ,"font-size":12px);',
-			'None of the above',
+			'None of these',
 		],
 		'.css({"background-color":"green", "font-size":"12px"});'
 	),
@@ -208,7 +208,7 @@ const codingQ = [
 			'if statement',
 			'logical operators',
 			'else if statement',
-			'None of the above',
+			'None of these',
 		],
 		'logical operators'
 	),
@@ -250,8 +250,13 @@ const codingQ = [
 	),
 	new Question(
 		'How do you declare a function?',
-		['func myFunc;', 'function myFunc;', 'f myFunc;', 'fun myFunc;'],
-		'function myFunc;'
+		[
+			'func myFunc() {}',
+			'function myFunc() {}',
+			'f myFunc() {}',
+			'fun myFunc() {}',
+		],
+		'function myFunc() {}'
 	),
 	new Question(
 		'When can you omit parentheses for an arrow function?',
