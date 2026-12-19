@@ -1,22 +1,24 @@
 # Super Quiz
 
-> An interactive, fully responsive front-end quiz application configured to test coding fundamentals. Built natively with HTML, CSS, JavaScript, Bootstrap, jQuery, and Anime.js.
+> An interactive, responsive single-page quiz application covering Coding and six math subjects. Built with semantic HTML `<template>` views, CSS3, idiomatic jQuery, Bootstrap 5, and Anime.js v4.
 
 ## Overview
-Super Quiz evaluates and catalogs real-time coding knowledge. The application utilizes local storage for state persistence, allowing users to catalog their scores across sessions and dynamically inject custom questions into the gameplay loop.
+Super Quiz is a client-side jQuery SPA that dynamically mounts and unmounts views into a single `#app` container while tracking per-user, per-subject score history in `localStorage` and session identity in `sessionStorage`. Players can test themselves across 7 subjects (573 built-in questions) under an adaptive countdown timer, add their own custom questions, and track performance trends in an interactive progress chart.
 
 ## Features
-- **Interactive Quiz Engine:** Randomized presentation of trivia questions with immediate visual and data feedback.
-- **Dynamic Animations:** Integration with Anime.js for fluid UX, engaging typography animations, and state transitions.
-- **Session & Score Tracking:** Uses `sessionStorage` and `localStorage` to evaluate real-time user metrics, cataloging percentages and comparing incremental improvements.
-- **Custom Question Integration:** Allows users to extend the core quiz deck dynamically with their own questions securely mapped back into the browser's persistent storage.
-- **Responsive Design:** A fluid architecture constructed utilizing Bootstrap 5, optimized dynamically for desktop, tablet, and mobile environments.
+- **jQuery SPA Architecture:** Single `#app` mount point hydrated from semantic `<template>` views (`intro`, `home`, `add-question`, `quiz`) with centralized view lifecycle teardown and namespaced event delegation.
+- **7 Subjects & 573 Questions:** Coding, Math, Trigonometry, Algebra, Algebra 2, PreCalculus, and Calculus via a centralized `SuperQuizData` registry.
+- **Adaptive Countdown Timer:** Per-question difficulty curve (`20s` → `15s` → `10s`) with visual urgency indicators and clean interval teardown.
+- **Progress Tracking & Chart Modal:** Per-user, per-subject score history stored in `localStorage`, complete with an 80% goal line, trend indicator, comparison alerts, and Lifetime vs. Last 7 Days filtering.
+- **Custom Question Builder:** Add custom multiple-choice questions to any subject with live answer-preview selection, validation, and persistent storage.
+- **Dynamic Intro Animations:** Anime.js v4 title text splitting and dynamically generated 4×11 grid animations that pause and clean up on view change.
+- **Responsive Design:** Fluid typography (`clamp()`), sticky footer layout, and mobile breakpoints powered by Bootstrap 5 and custom CSS variables.
 
 ## Tech Stack
-- **Core:** HTML5, CSS3, Vanilla JavaScript (ES6+)
-- **Libraries/Frameworks:** Bootstrap 5.2.3, jQuery 3.7.1, Anime.js 4.0
-- **Icons:** FontAwesome 7.0.1
-- **Architecture:** Persistent `localStorage` / `sessionStorage` parsing, DOM manipulation loops.
+- **Core:** HTML5 (`<template>` SPA views), CSS3 (custom properties, fluid typography), JavaScript (ES6+)
+- **Libraries:** jQuery 3.7.1, Bootstrap 5.2.3, Anime.js 4.5.0
+- **Icons:** Font Awesome 7.0.1
+- **Architecture:** Modular jQuery IIFE (`Utils`, `Storage`, `QuizEngine`, `Timer`, `IntroController`, `App`) with delegated events and XSS-safe `.text()` DOM rendering.
 
 ## Getting Started
 
@@ -32,13 +34,13 @@ Super Quiz evaluates and catalogs real-time coding knowledge. The application ut
    ```bash
    cd super-quiz
    ```
-3. Open `index.html` in your preferred web browser to run the application locally.
+3. Open `index.html` in your preferred web browser (or serve locally with `python3 -m http.server`) to run the application.
 
 ## Design Protocol
-Super Quiz enforces a vibrant, highly-readable palette breaking standard convention to evoke interaction:
-- **Green (#008000):** Expected Success / Forward Motion.
-- **Red (#FF0000):** Incorrect Evaluation Stops.
-- Typography rests heavily on structural serif fallbacks (`Georgia`) paired alongside stylized display (`Fantasy`) fonts for prominent headers.
+Super Quiz uses a dark high-contrast palette centralized in CSS `:root` variables:
+- **Green (#008000):** Correct feedback and forward progress.
+- **Red (#FF0000):** Incorrect feedback and urgency warnings.
+- Typography pairs `Georgia` oblique small-caps body styling with `Fantasy` display headings.
 
 ---
 *Designed and Developed by **Jorge Bucio**.*
